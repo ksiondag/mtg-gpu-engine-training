@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mtg-gpu-engine-training"
+version = "0.1.0"
+description = "A GPU rules engine and self-play learner for Magic: The Gathering Limited"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+# The engine compiles with the NVRTC library that ships inside PyTorch's CUDA
+# wheels, so a CUDA build of PyTorch is required; see the README.
+dependencies = ["numpy", "torch>=2.6"]
+
+[project.optional-dependencies]
+dev = ["pre-commit==4.7.0", "pytest==9.1.1", "ruff==0.17.1"]
+
+[project.scripts]
+mtg-train = "mtgai.learner.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["mtgai*"]
+
+[tool.setuptools.package-data]
+"mtgai.rules" = ["cuda/*", "*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
