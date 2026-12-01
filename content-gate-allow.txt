@@ -1,0 +1,2 @@
+# rule path-glob # reason. Add entries only with the repository owner's agreement.
+* tools/content_gate.py # the gate's own rule definitions contain the patterns it rejects

@@ -1,0 +1,17 @@
+# Match the readable 88-column Python style used by PyTorch's own repository.
+required-version = "==0.17.1"
+line-length = 88
+indent-width = 4
+
+[lint]
+# E/F catch real mistakes; E701-E703 keep one statement per line.
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[lint.isort]
+force-sort-within-sections = true
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

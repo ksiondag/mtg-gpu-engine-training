@@ -1,0 +1,4 @@
+# Style and test tooling; independent of the CUDA/training environment.
+pre-commit==4.7.0
+pytest==9.1.1
+ruff==0.17.1

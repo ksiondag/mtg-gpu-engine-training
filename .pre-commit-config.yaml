@@ -1,0 +1,27 @@
+minimum_pre_commit_version: "4.7.0"
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.1
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+        args: [--check]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: content-gate
+        name: content gate (credentials, private data, binaries, size)
+        entry: python3 tools/content_gate.py --identity
+        language: system
+        always_run: true
+      - id: content-gate-message
+        name: content gate on the commit message
+        entry: python3 tools/content_gate.py --message
+        language: system
+        stages: [commit-msg]

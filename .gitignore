@@ -1,0 +1,6 @@
+# Local data root: checkpoints, compiled kernels, caches, private recordings.
+/.local
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
