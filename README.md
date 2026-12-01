@@ -47,9 +47,19 @@ pip install -e ".[dev]"
 ## Training
 
 ```sh
-mtg-train runs/first --windows 1000
-mtg-train runs/first --windows 1000 --resume runs/first/checkpoint-1000.pt
+mtg-run start runs/main --from FILE   # start; waits for the first finished window
+mtg-run status runs/main              # running?, latest window and checkpoint
+mtg-run stop runs/main                # finish the window, checkpoint, exit
+mtg-run start runs/main               # continue from the newest checkpoint
 ```
+
+`start` refuses when the GPU lacks about 8 GiB free, and returns once games
+have run and both policies have updated. `stop` returns once the process has
+exited and freed the GPU. Nothing restarts on its own. Each start begins new
+games from the newest checkpoint's learned state (weights, optimizer state,
+counters), so a stop loses at most the window in progress. Without `--from`,
+a new run directory needs a checkpoint or learned-state file to start from;
+`mtg-train runs/first --windows 1000` trains from scratch in the foreground.
 
 The first run compiles the engine and the policy kernels, which takes about
 five minutes; later runs load them from the cache. Each window appends a line

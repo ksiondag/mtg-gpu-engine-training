@@ -727,12 +727,34 @@ class Trainer:
             stream.write(json.dumps(report, sort_keys=True) + "\n")
         return report
 
-    def run(self, windows, *, checkpoint_every=1, max_seconds=None, stop=None, **start):
-        """Run up to ``windows`` windows; always ends with a checkpoint."""
+    def run(
+        self,
+        windows=None,
+        *,
+        checkpoint_every=1,
+        max_seconds=None,
+        stop=None,
+        events=None,
+        **start,
+    ):
+        """Run up to ``windows`` windows (no limit when None); ends with a checkpoint.
+
+        ``stop()`` is checked before each window, so a stop takes effect after
+        the window in progress. ``events(name, value)`` hears ``ready`` once
+        games are running, ``window`` with each window's report and
+        ``checkpoint`` with each checkpoint path.
+        """
+
+        def emit(name, value):
+            if events is not None:
+                events(name, value)
+
         self.start(**start)
+        emit("ready", dict(counters=dict(self.counters), games=self.config.batch))
         started = time.perf_counter()
-        for index in range(windows):
-            if index and stop is not None and stop():
+        index = 0
+        while windows is None or index < windows:
+            if stop is not None and stop():
                 break
             if (
                 index
@@ -741,8 +763,14 @@ class Trainer:
             ):
                 break
             # A fresh start built its first decks already; a resume did not.
-            self.run_window(new_decks=bool(index or start.get("resume")))
+            emit(
+                "window", self.run_window(new_decks=bool(index or start.get("resume")))
+            )
+            index += 1
             if self.counters["iteration"] % checkpoint_every == 0:
-                self.checkpoint()
+                emit("checkpoint", self.checkpoint())
         path = self.output / f"checkpoint-{self.counters['iteration']}.pt"
-        return path if path.exists() else self.checkpoint()
+        if not path.exists():
+            path = self.checkpoint()
+            emit("checkpoint", path)
+        return path
