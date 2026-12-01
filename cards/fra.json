@@ -6480,7 +6480,7 @@
      "text": "{T}: Add {R} or {G}."
     }
    ],
-   "note": "Predefined Heartwood tokens are red and green. Early token printings use a colorless frame; the installed metadata does not override the rules definition."
+   "note": "Heartwood tokens are red and green, as the card that creates them says; some printings show a colorless frame."
   },
   {
    "arena_id": 106562,

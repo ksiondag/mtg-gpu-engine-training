@@ -1,5 +1,5 @@
 // Shared admitted combat services. Declarations are complete semantic choices,
-// never Arena UI selection edits. Blocking and damage use separate shared services.
+// never incremental interface edits. Blocking and damage use separate shared services.
 __device__ bool combat_step(int step) {
     return step == STEP_BEGIN_COMBAT || step == STEP_DECLARE_ATTACKERS ||
            step == STEP_DECLARE_BLOCKERS || step == STEP_FIRST_STRIKE_DAMAGE ||
