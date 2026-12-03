@@ -41,6 +41,7 @@ class ResidentGames:
         unused_pools=None,
         native_module=None,
         _initial_reset=True,
+        device="cuda",
     ):
         import torch
 
@@ -53,6 +54,7 @@ class ResidentGames:
             module=native_module,
             slots=p.PHYSICAL_CAPACITY,
             tracing=False,
+            device=device,
         )
         self.bridge = NativeDecisions(self.batch)
         self.device = self.batch.objects.device
@@ -152,6 +154,7 @@ class ResidentGames:
             module=self.batch.module,
             slots=p.PHYSICAL_CAPACITY,
             tracing=False,
+            device=self.device,
         )
         reserve_payment_inputs(templates)
         images = {
@@ -769,6 +772,7 @@ class ResidentGames:
                     module=self.batch.module,
                     slots=p.PHYSICAL_CAPACITY,
                     tracing=False,
+                    device=self.device,
                 )
                 reserve_payment_inputs(expected)
                 targets = {

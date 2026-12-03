@@ -104,7 +104,10 @@ INPUTS = dict(
 
 
 class RulesBatch:
-    def __init__(self, positions, *, module=None, slots=None, tracing=False):
+    def __init__(
+        self, positions, *, module=None, slots=None, tracing=False, device="cuda"
+    ):
+        """``device`` is "cuda" (the current GPU) or "cpu"."""
         import torch
 
         if not positions:
@@ -116,14 +119,19 @@ class RulesBatch:
         cards = {row[abi.CARD["definition"]]: row for row in tables["definitions"]}
         self.slots = slots or max(len(position["objects"]) for position in positions)
         states = [load(position, cards, self.slots) for position in positions]
+        self.device = torch.device(device)
+        if self.device.type == "cuda" and self.device.index is None:
+            self.device = torch.device("cuda", torch.cuda.current_device())
         if module is None:
             from mtgai.rules.engine_source import module as engine_module
 
-            module = engine_module(torch.cuda.current_device())
+            module = engine_module(
+                self.device.index if self.device.type == "cuda" else None
+            )
         self.module = module
 
         def device(rows):
-            return torch.tensor(rows, dtype=torch.int32, device="cuda")
+            return torch.tensor(rows, dtype=torch.int32, device=self.device)
 
         for name, rows in tables.items():
             setattr(self, name, device(rows))
@@ -131,7 +139,9 @@ class RulesBatch:
         for name, (width, count) in PER_GAME.items():
             rows = self.slots if count is None else max(count, 1)
             shape = (self.games, width) if count == 0 else (self.games, rows, width)
-            setattr(self, name, torch.zeros(shape, dtype=torch.int32, device="cuda"))
+            setattr(
+                self, name, torch.zeros(shape, dtype=torch.int32, device=self.device)
+            )
         for game, state in enumerate(states):
             for name, rows in state.items():
                 tensor = getattr(self, name)
@@ -150,7 +160,9 @@ class RulesBatch:
         )
         for name, width in INPUTS.items():
             shape = (self.games, capacities[name], width)
-            setattr(self, name, torch.zeros(shape, dtype=torch.int32, device="cuda"))
+            setattr(
+                self, name, torch.zeros(shape, dtype=torch.int32, device=self.device)
+            )
         self.selection_capacity = capacities["selections"]
         self.announcement_capacity = capacities["announcements"]
         self.payment_capacity = capacities["payments"]
@@ -160,22 +172,24 @@ class RulesBatch:
         self.move_capacity = abi.EVENTS
         self.library_position_banks = 0
         self.library_positions = torch.zeros(
-            (self.games, 0, self.slots, 2), dtype=torch.int32, device="cuda"
+            (self.games, 0, self.slots, 2), dtype=torch.int32, device=self.device
         )
         self.look_history = torch.full(
-            (self.games, abi.PLAYER_COUNT), -1, dtype=torch.int32, device="cuda"
+            (self.games, abi.PLAYER_COUNT), -1, dtype=torch.int32, device=self.device
         )
         self.look_known = torch.zeros(
-            (self.games, abi.PLAYER_COUNT), dtype=torch.int32, device="cuda"
+            (self.games, abi.PLAYER_COUNT), dtype=torch.int32, device=self.device
         )
         self.target_options = torch.zeros(
-            (self.games, self.slots), dtype=torch.int32, device="cuda"
+            (self.games, self.slots), dtype=torch.int32, device=self.device
         )
-        self.work_budgets = torch.zeros(self.games, dtype=torch.int32, device="cuda")
+        self.work_budgets = torch.zeros(
+            self.games, dtype=torch.int32, device=self.device
+        )
         self.trace = torch.zeros(
             (self.games, abi.TRACES, abi.TRACE_WORDS) if tracing else (1,),
             dtype=torch.int32,
-            device="cuda",
+            device=self.device,
         )
         self.command_counts = [0] * self.games
         self.announcement_counts = [0] * self.games
@@ -285,7 +299,7 @@ class RulesBatch:
         if end > abi.COMMANDS:
             raise ValueError("Command queue is full")
         self.commands[game, start:end] = self.torch.tensor(
-            commands, dtype=self.torch.int32, device="cuda"
+            commands, dtype=self.torch.int32, device=self.device
         )
         self.headers[game, abi.H["command_count"]] = end
         self.command_counts[game] = end
@@ -323,7 +337,7 @@ class RulesBatch:
             raise ValueError("Input rows do not fit their layout")
         if rows:
             target[game, : len(rows)] = self.torch.tensor(
-                rows, dtype=self.torch.int32, device="cuda"
+                rows, dtype=self.torch.int32, device=self.device
             )
 
     # ------------------------------------------------------------------
@@ -341,7 +355,7 @@ class RulesBatch:
             ):
                 raise ValueError("One work budget per game, at most ``budget``")
             self.work_budgets.copy_(
-                self.torch.tensor(budgets, dtype=self.torch.int32, device="cuda")
+                self.torch.tensor(budgets, dtype=self.torch.int32, device=self.device)
             )
         self.launch_advance(budget)
 
@@ -467,7 +481,7 @@ class RulesBatch:
         """Shuffle the libraries of games still at their opening (``seeds``: uint32)."""
         torch = self.torch
         mask = (
-            torch.ones(self.games, dtype=torch.bool, device="cuda")
+            torch.ones(self.games, dtype=torch.bool, device=self.device)
             if mask is None
             else mask
         )
@@ -477,7 +491,7 @@ class RulesBatch:
                 self.headers,
                 self.objects,
                 self.turn_objects,
-                torch.tensor(seeds, dtype=torch.int64, device="cuda"),
+                torch.tensor(seeds, dtype=torch.int64, device=self.device),
                 mask,
                 self.games,
                 self.slots,
@@ -501,7 +515,8 @@ class RulesBatch:
 
     def snapshot(self, game, *, include_inputs=True):
         """One game's state as lists, by tensor name, plus its named header."""
-        self.torch.cuda.synchronize()
+        if self.device.type == "cuda":
+            self.torch.cuda.synchronize()
         result = {
             name: getattr(self, name)[game].tolist()
             for name in PER_GAME

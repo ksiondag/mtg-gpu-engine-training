@@ -8,15 +8,12 @@ import time
 
 @lru_cache(maxsize=4)
 def module(device):
-    import torch
-
-    from mtgai.cuda.module import KernelModule
+    from mtgai.cuda.module import load
 
     began = time.perf_counter()
-    with torch.cuda.device(device):
-        built = KernelModule(
-            (Path(__file__).parent / "cuda/policy_lifecycle.cu").read_text()
-        )
+    built = load(
+        (Path(__file__).parent / "cuda/policy_lifecycle.cu").read_text(), device
+    )
     if os.environ.get("MTGAI_RULES_PROCESS_STATE"):
         from mtgai.rules.process_profile import record_work
 

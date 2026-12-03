@@ -40,13 +40,24 @@ def _native_module(device):
     return module(device)
 
 
-@lru_cache(maxsize=1)
-def _manifest():
+def _device_index(device):
+    """GPU index, or None for the CPU."""
+    return device.index if device.type == "cuda" else None
+
+
+@lru_cache(maxsize=2)
+def _manifest(device="cuda"):
     import torch
 
+    requested = torch.device(device)
+    if requested.type == "cuda" and requested.index is None:
+        requested = torch.device("cuda", torch.cuda.current_device())
     basic = [106526] * 40
     prototype = ResidentGames(
-        [[basic, basic]], [1], native_module=_native_module(torch.cuda.current_device())
+        [[basic, basic]],
+        [1],
+        native_module=_native_module(_device_index(requested)),
+        device=requested,
     )
     try:
         identity = prototype.source_identity()
@@ -135,8 +146,8 @@ def _manifest():
     return result
 
 
-def source_manifest():
-    return deepcopy(_manifest())
+def source_manifest(device="cuda"):
+    return deepcopy(_manifest(device))
 
 
 class GpuTrainingBatch:
@@ -156,23 +167,24 @@ class GpuTrainingBatch:
 
         seeds = validate_seeds(seeds)
         requested = torch.device(device)
-        if (
-            requested.type != "cuda"
-            or hashlib.sha256(Path(catalog_path).read_bytes()).digest()
+        if requested.type not in ("cuda", "cpu") or (
+            hashlib.sha256(Path(catalog_path).read_bytes()).digest()
             != hashlib.sha256(CATALOG.read_bytes()).digest()
         ):
-            raise ValueError("CUDA and the FRA card data are required")
+            raise ValueError("A CUDA or CPU device and the FRA card data are required")
+        if requested.type == "cuda" and requested.index is None:
+            requested = torch.device("cuda", torch.cuda.current_device())
         self.allowed = set(load_set("FRA").cards)
         unused_pools = self._validate_setup(decks, unused_pools)
-        with torch.cuda.device(requested):
-            self._manifest = source_manifest()
-            self.resident = ResidentGames(
-                decks,
-                seeds,
-                unused_pools=unused_pools,
-                native_module=_native_module(torch.cuda.current_device()),
-                _initial_reset=_initial_reset,
-            )
+        self._manifest = source_manifest(str(requested))
+        self.resident = ResidentGames(
+            decks,
+            seeds,
+            unused_pools=unused_pools,
+            native_module=_native_module(_device_index(requested)),
+            _initial_reset=_initial_reset,
+            device=requested,
+        )
         if self.resident.source_identity() != self._manifest["source"]:
             raise ValueError("Loaded engine and card tables differ from the manifest")
         self.device, self.batch = self.resident.device, self.resident.batch

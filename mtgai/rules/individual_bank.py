@@ -167,7 +167,11 @@ def prepare(resident, decks, unused_pools):
     catalog = load_catalog()
     cases, slots, bound, counts = initial_layout(decks, unused_pools, catalog=catalog)
     templates = RulesBatch(
-        cases, module=resident.batch.module, slots=p.PHYSICAL_CAPACITY, tracing=False
+        cases,
+        module=resident.batch.module,
+        slots=p.PHYSICAL_CAPACITY,
+        tracing=False,
+        device=resident.device,
     )
     width = max(map(len, slots))
     subscription_width = max(1, max(map(len, bound)))
@@ -196,6 +200,7 @@ def prepare(resident, decks, unused_pools):
         module=resident.batch.module,
         slots=p.PHYSICAL_CAPACITY,
         tracing=False,
+        device=resident.device,
     )
     reserve_payment_inputs(empty)
     images = {

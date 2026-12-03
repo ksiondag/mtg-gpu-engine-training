@@ -96,6 +96,11 @@ def build_module(source_text=None, *, mode=None):
 
 @cache
 def module(device=0):
+    """The engine for a GPU index, or for the CPU when ``device`` is None."""
+    if device is None:
+        from mtgai.cuda.module import load
+
+        return load(source(), None)
     import torch
 
     with torch.cuda.device(device):

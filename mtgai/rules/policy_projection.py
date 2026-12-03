@@ -232,13 +232,10 @@ def source():
 
 @lru_cache(maxsize=4)
 def module(device):
-    import torch
-
-    from mtgai.cuda.module import KernelModule
+    from mtgai.cuda.module import load
 
     began = time.perf_counter()
-    with torch.cuda.device(device):
-        built = KernelModule(source())
+    built = load(source(), device)
     if os.environ.get("MTGAI_RULES_PROCESS_STATE"):
         from mtgai.rules.process_profile import record_work
 

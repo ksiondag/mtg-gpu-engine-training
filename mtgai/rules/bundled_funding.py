@@ -49,12 +49,9 @@ def source():
 
 @lru_cache(maxsize=4)
 def module(device):
-    import torch
+    from mtgai.cuda.module import load
 
-    from mtgai.cuda.module import KernelModule
-
-    with torch.cuda.device(device):
-        return KernelModule(source())
+    return load(source(), device)
 
 
 class BundleFunding:

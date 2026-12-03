@@ -150,3 +150,15 @@ class KernelModule:
             ),
             "kernel launch",
         )
+
+
+def load(source, device, **options):
+    """Kernels for ``device``: a GPU index, or None for the CPU."""
+    if device is None:
+        from mtgai.cuda.cpu import CpuModule
+
+        return CpuModule(source, **options)
+    import torch
+
+    with torch.cuda.device(device):
+        return KernelModule(source, **options)
