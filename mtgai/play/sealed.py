@@ -63,13 +63,23 @@ def card_name(cards, printing):
     return card.name if card is not None else str(printing)
 
 
+def gameplay_weights(path):
+    """Gameplay weights from a training checkpoint or a bare weights file.
+
+    A checkpoint's averaged (EMA) weights are preferred over the latest ones.
+    """
+    state = torch.load(path, map_location="cpu", weights_only=False)
+    if "gameplay_ema" in state:
+        return state["gameplay_ema"]["model"]
+    return state.get("gameplay", state)
+
+
 class Bot:
     def __init__(self, weights, *, device="cpu", seed=0):
-        state = torch.load(weights, map_location="cpu", weights_only=False)
         self.model = PolicyValue(
             catalog(), config=ModelConfig(384, 8, 8), precision="float32"
         )
-        self.model.load_state_dict(state["gameplay"])
+        self.model.load_state_dict(gameplay_weights(weights))
         self.model.eval().to(device)
         self.generator = torch.Generator(device=device).manual_seed(seed)
 

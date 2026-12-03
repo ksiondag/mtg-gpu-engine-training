@@ -81,7 +81,8 @@ lives under `$MTGAI_DATA`, or `.local/` in the repository when it is unset.
 python -m mtgai.play.sealed WEIGHTS --device cpu [--seed N] [--seat 0|1]
 ```
 
-`WEIGHTS` is a gameplay-policy state dict. You get a Sealed pool, can take
+`WEIGHTS` is a training checkpoint (its averaged gameplay weights are used)
+or a file holding gameplay weights. You get a Sealed pool, can take
 the deck the bot's rule builds from it or list your own card IDs, then play
 by choosing numbered options. The CPU engine needs g++ and compiles in about
 a minute the first time; a game takes a few minutes. `--device cuda` plays
