@@ -6,9 +6,9 @@ __device__ bool policy_proliferate_identity(const int *h, const int *objects, co
     const int *options, const int *domain, const int *record, int slots) {
     if (slots > POLICY_PHYSICAL_SLOTS || h[H_MODE] != M_OBJECT_CHOICE ||
         h[H_CHOICE_KIND] != CHOICE_KIND_PROLIFERATE || h[H_STACK_COUNT] <= 0 ||
-        h[H_STACK_COUNT] > QUEUE || h[H_CHOICE_REQUEST] != record[PP_REQUEST] ||
-        h[H_CHOICE_FRAME] != record[PP_FRAME] || h[H_CHOICE_PLAYER] != record[PP_PLAYER] ||
-        h[H_PC] != record[PP_PC] || h[H_CHOICE_SUBJECT] || h[H_CHOICE_SUBJECT_INCARNATION] ||
+        h[H_STACK_COUNT] > QUEUE || h[H_CHOICE_REQUEST] != record[PL_REQUEST] ||
+        h[H_CHOICE_FRAME] != record[PL_FRAME] || h[H_CHOICE_PLAYER] != record[PL_PLAYER] ||
+        h[H_PC] != record[PL_PC] || h[H_CHOICE_SUBJECT] || h[H_CHOICE_SUBJECT_INCARNATION] ||
         h[H_CHOICE_ANSWER] != -1 || h[H_CHOICE_SLOT]) {
         return false;
     }
@@ -79,13 +79,13 @@ extern "C" __global__ void policy_proliferate_menu(const int *headers, const int
         // this is the first iteration. Earlier owned semantic decisions do.
         history[2] = meta[PM_DECISION_ID] > 0 ? domain[PQ_REMAINING] : -1;
     }
-    record[PP_REQUEST] = h[H_CHOICE_REQUEST];
-    record[PP_FRAME] = h[H_CHOICE_FRAME];
-    record[PP_PLAYER] = h[H_CHOICE_PLAYER];
-    record[PP_PC] = h[H_PC];
-    record[PP_SOURCE] = frame[FR_SOURCE];
-    record[PP_INCARNATION] = frame[FR_INCARNATION];
-    record[PP_INITIAL_TOTAL] = history[2];
+    record[PL_REQUEST] = h[H_CHOICE_REQUEST];
+    record[PL_FRAME] = h[H_CHOICE_FRAME];
+    record[PL_PLAYER] = h[H_CHOICE_PLAYER];
+    record[PL_PC] = h[H_PC];
+    record[PL_SOURCE] = frame[FR_SOURCE];
+    record[PL_INCARNATION] = frame[FR_INCARNATION];
+    record[PL_INITIAL_TOTAL] = history[2];
     for (int word = 0; word < FRAME_WORDS; ++word) {
         record[PPR_FRAME + word] = frame[word];
     }
@@ -166,8 +166,8 @@ __device__ void policy_proliferate_select(int *h, const int *objects, const int 
     }
     command[0] = CMD_CHOOSE_RESOLUTION;
     command[RESOLUTION_CHOICE_CMD_VALUE] = value;
-    command[RESOLUTION_CHOICE_CMD_PLAYER] = record[PP_PLAYER];
-    command[RESOLUTION_CHOICE_CMD_REQUEST] = record[PP_REQUEST];
+    command[RESOLUTION_CHOICE_CMD_PLAYER] = record[PL_PLAYER];
+    command[RESOLUTION_CHOICE_CMD_REQUEST] = record[PL_REQUEST];
     h[H_COMMAND] = 0;
     h[H_COMMAND_COUNT] = 1;
     meta[PM_STATUS] = 0;

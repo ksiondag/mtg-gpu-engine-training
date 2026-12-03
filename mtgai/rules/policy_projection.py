@@ -98,7 +98,7 @@ def source():
                 for name, value in p.PROLIFERATE_DOMAIN.items()
             ]
             + [
-                f"#define PP_{name.upper()} {value}"
+                f"#define PL_{name.upper()} {value}"
                 for name, value in p.PROLIFERATE_LEASE.items()
             ]
             + [

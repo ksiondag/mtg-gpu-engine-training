@@ -683,7 +683,7 @@ extern "C" __global__ void policy_candidates(const int *all_headers, const int *
             f[10] = 0;
         }
         f[12] = records[PPR_DOMAIN + PQ_REMAINING];
-        f[13] = records[PP_INITIAL_TOTAL];
+        f[13] = records[PL_INITIAL_TOTAL];
         int selected_players = records[PPR_DOMAIN + PQ_SELECTED_PLAYERS];
         f[14] = records[PPR_DOMAIN + PQ_SELECTED_PERMANENTS] + (selected_players & 1) +
                 ((selected_players >> 1) & 1);
