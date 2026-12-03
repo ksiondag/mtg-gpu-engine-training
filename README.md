@@ -27,7 +27,12 @@ written by an AI.
   GPU, then updates both policies.
 - **CUDA toolchain** (`mtgai/cuda`). Compiles CUDA source with the NVRTC
   library inside PyTorch, caches the binaries, and launches kernels on
-  PyTorch's stream.
+  PyTorch's stream. The same kernels also compile as C++ for the CPU, where
+  each GPU thread runs as a fiber; that plays one game at a time, without a
+  GPU.
+- **Sealed play** (`mtgai/play`). Play a Sealed game in the terminal against
+  a bot that uses trained gameplay weights. The bot builds its deck with a
+  fixed rule that scores every color pair and splash its pool can support.
 
 ## Requirements
 
@@ -70,13 +75,25 @@ weights, optimizer state and counters of another checkpoint.
 Local data (compiled kernels, caches, checkpoints you choose to keep there)
 lives under `$MTGAI_DATA`, or `.local/` in the repository when it is unset.
 
+## Playing
+
+```sh
+python -m mtgai.play.sealed WEIGHTS --device cpu [--seed N] [--seat 0|1]
+```
+
+`WEIGHTS` is a gameplay-policy state dict. You get a Sealed pool, can take
+the deck the bot's rule builds from it or list your own card IDs, then play
+by choosing numbered options. The CPU engine needs g++ and compiles in about
+a minute the first time; a game takes a few minutes. `--device cuda` plays
+on the GPU instead.
+
 ## Tests
 
 ```sh
 pytest
 ```
 
-Tests that need a GPU skip without one. The first GPU test run compiles the
+Tests that need a GPU skip without one; the CPU engine tests need g++. The first GPU test run compiles the
 engine (a few minutes); after that the whole suite takes one to two minutes.
 
 ## Working on the engine
@@ -94,7 +111,8 @@ same games.
 - `mtgai/rules/` – engine state layout, card definitions, CUDA sources and
   the Python side of the GPU game batch and policy interface.
 - `mtgai/learner/` – models, deck building, history, losses and the trainer.
-- `mtgai/cuda/` – compiler, cache and kernel launcher.
+- `mtgai/cuda/` – compiler, cache, kernel launcher and the CPU runtime.
+- `mtgai/play/` – the Sealed deck-building rule and the terminal game.
 - `tools/content_gate.py` – the check that keeps private data and binaries out
   of this repository; it runs in pre-commit and CI.
 
